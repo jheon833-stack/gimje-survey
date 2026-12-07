@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>김제시 도시재생 설문</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 어르신께 차분히 여쭙는 말투, 큰 글씨, 한 화면에 한 질문
+   IDEA: 조사원이 들고 다니는 설문 카드 한 장 — 넘기며 답한다
+   PICTURE: 각 거점 공간의 실제 사진이 질문 위에 크게
+   COLOUR and TYPE: 지평선 들녘의 짙은 초록 + 벼 이삭 금색, 흰 바탕 검은 글씨 / Noto Sans KR
+   LAYOUT: 상단 진행막대, 가운데 질문 카드, 하단 고정 '이전/다음' */
+:root{color-scheme:light;--bg:#f6f4ee;--card:#ffffff;--ink:#141414;--sub:#4a4a46;--line:#d9d5ca;--g:#1d5b3a;--gd:#123d27;--gold:#e6ae17;--goldsoft:#fff4d1;--sel:#1d5b3a;--fs:1}
+*{box-sizing:border-box;min-width:0}
+html{font-size:calc(20px * var(--fs))}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 "Noto Sans KR",system-ui,-apple-system,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--g);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:10px;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.top h1{font-size:1rem;font-weight:700;margin:0;flex:1;line-height:1.3}
+.tb{border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:12px;min-height:48px;padding:4px 12px;font-size:.8rem;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.tb svg{width:22px;height:22px}
+.tb[aria-pressed=true]{background:#fff;color:var(--g)}
+#bSpeak[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#141414}
+.prog{height:10px;background:rgba(255,255,255,.25)}
+.prog i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1 id="hd">김제시 도시재생 평가 설문</h1>
+    <button class="tb" id="bSpeak" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>읽어주기</button>
+    <button class="tb" id="bBig" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 19 8.5 5h2L16 19h-2.3l-1.4-3.8H6.7L5.3 19H3zm4.4-5.8h4.2L9.5 7.4l-2.1 5.8zM18 4h2v3h3v2h-3v3h-2V9h-3V7h3z"/></svg>글씨 크게</button>
+  </div>
+  <div class="prog"><i id="pg"></i></div>
+</header>
+
+<style>
+main{padding-block:20px}
+.sec{display:inline-block;background:var(--goldsoft);color:var(--ink);border-radius:999px;padding:4px 14px;font-size:.8rem;font-weight:700;margin-bottom:10px}
+.cnt{float:right;font-size:.8rem;color:var(--sub);font-weight:700;padding-top:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 2px 0 var(--line)}
+.q{font-size:1.15rem;font-weight:700;line-height:1.45;margin:0 0 6px;text-wrap:pretty}
+.subj{font-size:clamp(1.5rem,5vw,2rem);font-weight:900;color:var(--g);line-height:1.2;margin:8px 0 16px;text-wrap:balance}
+.hint{color:var(--sub);font-size:.85rem;margin:0 0 14px}
+.photo{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 0 16px;border-radius:16px}
+.photo img{flex:none;width:100%;max-height:300px;object-fit:cover;border-radius:16px;scroll-snap-align:start;background:var(--line)}
+.photo.two img{width:calc(50% - 5px)}
+.thumb{display:flex;align-items:center;gap:14px;margin:0 0 14px}
+.thumb img{width:120px;height:84px;object-fit:cover;border-radius:12px;flex:none}
+.thumb .subj{margin:0}
+</style>
+<main class="wrap" id="app" aria-live="polite"></main>
+
+<style>
+.opts{display:grid;gap:12px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;min-height:68px;padding:12px 18px;border:3px solid var(--line);border-radius:16px;background:var(--card);font-size:1.1rem;font-weight:700;transition:transform .08s}
+.opt:active{transform:scale(.98)}
+.opt .n{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--goldsoft);font-weight:900}
+.opt.on{border-color:var(--sel);background:var(--sel);color:#fff}
+.opt.on .n{background:#fff;color:var(--sel)}
+.grid3{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.grid3 .opt{justify-content:center;text-align:center;min-height:64px;padding:8px}
+.scale{display:flex;flex-direction:column-reverse;gap:8px}
+.sv{display:flex;align-items:center;gap:14px;min-height:54px;padding:6px 16px;border:3px solid var(--line);border-radius:14px;background:var(--card);font-weight:700;text-align:left}
+.sv b{flex:none;width:52px;font-size:1.35rem;font-weight:900;text-align:center}
+.sv span{font-size:.95rem}
+.sv .bar{flex:1;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.sv .bar i{display:block;height:100%;background:var(--gold)}
+.sv.on{background:var(--sel);border-color:var(--sel);color:#fff}
+.sv.on .bar{background:rgba(255,255,255,.3)}.sv.on .bar i{background:#fff}
+.sv.mid{border-style:dashed}
+.na{margin-top:12px;width:100%;min-height:60px;border:3px solid var(--line);border-radius:14px;background:transparent;font-weight:700;font-size:1rem}
+.na.on{background:#555;border-color:#555;color:#fff}
+.ends{display:none}
+@media (min-width:760px){
+ .scale{flex-direction:row;gap:6px}
+ .sv{flex:1;flex-direction:column;justify-content:center;gap:0;padding:10px 2px;min-height:92px;text-align:center}
+ .sv b{width:auto;font-size:1.5rem}.sv .bar,.sv span{display:none}
+ .ends{display:flex;justify-content:space-between;font-weight:700;color:var(--sub);font-size:.9rem;margin-top:8px}
+}
+.tin{width:100%;min-height:64px;font:inherit;font-size:1.1rem;padding:10px 16px;border:3px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);margin-top:12px}
+dl.info{display:grid;grid-template-columns:5.5em 1fr;gap:8px 12px;margin:0 0 14px;font-size:.95rem}
+dl.info dt{color:var(--sub);font-weight:700}dl.info dd{margin:0}
+ul.room{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ul.room li{background:var(--goldsoft);border-radius:12px;padding:10px 14px;font-size:.95rem}
+ul.room li b{color:var(--g);margin-right:6px}
+.lv{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.lv figure{margin:0;background:var(--goldsoft);border-radius:16px;overflow:hidden}
+.lv img{width:100%;height:150px;object-fit:cover;display:block}
+.lv figcaption{padding:10px 14px;font-size:.85rem}.lv figcaption b{display:block;font-size:1rem;color:var(--g)}
+@media(max-width:600px){dl.info{grid-template-columns:1fr;gap:0}dl.info dd{margin-bottom:8px}}
+</style>
+
+<style>
+.home h2{font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.15;margin:6px 0 10px;text-wrap:balance}
+.home p{color:var(--sub);margin:0 0 18px}
+.dist{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.dist button{border:3px solid var(--line);border-radius:20px;background:var(--card);padding:0;overflow:hidden;text-align:left}
+.dist img{width:100%;height:150px;object-fit:cover;display:block}
+.dist span{display:block;padding:12px 16px;font-size:1.3rem;font-weight:900;color:var(--g)}
+.big{display:block;width:100%;min-height:76px;border:0;border-radius:18px;background:var(--g);color:#fff;font-size:1.35rem;font-weight:900;margin-top:18px}
+.ghost{background:transparent;border:2px solid var(--line);border-radius:12px;min-height:48px;padding:6px 14px;font-size:.8rem;font-weight:700;color:var(--sub)}
+.notice{background:var(--goldsoft);border-radius:16px;padding:14px 18px;font-size:.9rem;margin:16px 0}
+.done{text-align:center;padding:30px 10px}
+.done svg{width:110px;height:110px}
+.adm table{width:100%;border-collapse:collapse;font-size:.9rem;margin:10px 0}
+.adm td,.adm th{border-bottom:1px solid var(--line);padding:10px 6px;text-align:left}.adm td.r{text-align:right;font-variant-numeric:tabular-nums}
+.adm .row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.adm textarea{width:100%;height:160px;font:12px/1.4 monospace;margin-top:10px}
+.msg{font-weight:700;color:var(--g);min-height:1.5em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0 14px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.kpis b{display:block;font-size:2rem;font-weight:900;color:var(--g);line-height:1.1}.kpis span{font-size:.85rem;color:var(--sub);font-weight:700}
+.big2{min-height:60px;border:0;border-radius:14px;background:var(--g);color:#fff;font-size:1rem;font-weight:900;padding:0 22px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px;position:sticky;top:74px;background:var(--bg);padding:6px 0;z-index:2}
+.tabs button{min-height:48px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:.9rem}
+.tabs button[aria-selected=true]{background:var(--g);border-color:var(--g);color:#fff}
+.dh{font-size:1rem;margin:22px 0 8px;padding-top:10px;border-top:2px solid var(--line)}
+.dr{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 6.5em;gap:10px;align-items:center;padding:6px 0;font-size:.85rem}
+.dr .dl{font-weight:700}.dbar{height:16px;background:var(--line);border-radius:8px;overflow:hidden}.dbar i{display:block;height:100%;background:var(--g);border-radius:8px}
+.dv{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.dv b{font-size:1.1rem}.dv small{display:block;color:var(--sub);font-size:.7rem}
+.dc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:8px 0}.dc>.dl{font-weight:700;font-size:.9rem;margin-bottom:4px}.dc small{color:var(--sub)}
+.dr.sm{font-size:.8rem;padding:3px 0}.dr.sm .dl{font-weight:500}.dr.sm .dbar{height:12px}.dr.sm .dbar i{background:var(--gold)}.dr.sm .dv small{display:inline;margin-left:4px}
+@media(max-width:600px){.dr{grid-template-columns:minmax(0,1fr) 5.5em}.dr .dbar{grid-column:1/-1;grid-row:2}}
+</style>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
+.nav .wrap{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+.nav button{min-height:70px;border-radius:18px;font-size:1.25rem;font-weight:900;border:3px solid var(--line);background:var(--card)}
+.nav #bNext{background:var(--g);border-color:var(--g);color:#fff}
+.nav button:disabled{opacity:.35}
+</style>
+<nav class="nav" id="nav" hidden><div class="wrap"><button id="bPrev" type="button">◀ 이전</button><button id="bNext" type="button">다음 ▶</button></div></nav>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- 설문 원문 데이터 ---------- */
+const SAT=['매우 불만족','보통','매우 만족'];
+const SRC_A=['지인 추천','프로그램 참여','기관 단체 안내','홍보물 (신문, TV, 온라인 포함)','기타'];
+const SRC_B=['지인·이웃이 소개','주민 교육·회의에서 소개','기관 단체 안내','홍보물 (신문, TV, 온라인 포함)','기타'];
+const FREQ_A=['주 2회 이상','주 1회 정도','월 2~3회 정도','월 1회 정도','필요할 때 이용'];
+const FREQ_B=['월 1회 이상','분기별 1회 정도','반기별 1회 정도','연 1회 정도','필요할 때 이용'];
+const REC=['매우 그렇다','그렇다','보통이다','그렇지 않다','전혀 그렇지 않다'];
+const DONG=['요촌동','신풍동','검산동','교월동','만경읍','죽산면','백산면','용지면','백구면','부량면','공덕면','청하면','성덕면','진봉면','금구면','봉남면','황산면','금산면','광활면'];
+const SIDO=['전북 (김제 외)','광주','전남','서울','경기','인천','대전','충남','충북','세종','대구','경북','부산','울산','경남','강원','제주'];
+
+const D={
+ seongsan:{name:'성산지구',area:'교동 성산지구(향교, 동헌 일원)',cover:'s_1',status:'조성 및 운영하고 있습니다',
+  q1:'거점 공간 전반적인 조성에 어느 정도 만족하십니까?',q2:'거점 공간의 세부 시설에 어느 정도 만족하십니까?',
+  srcQ:'귀하께서는 본 거점 공간을 알게 된 것과 방문하게 된 가장 결정적인 이유는 무엇입니까?',src:SRC_A,
+  spaces:[
+   {t:'도시재생 어울림 플랫폼',img:['s_1'],loc:'김제시 동헌3길 33 (옥산동 461)',size:'부지 1,935.20㎡ / 연면적 1,625.28㎡ / 지상 4층',per:'2020~2026년',why:'공동화된 지구 내 공간을 재생하여, 활동 인력을 유입하는 기능의 거점 공간 조성',
+    rooms:[['1층','아이돌봄센터 — 12세 이하 아동 연중무휴 시간제 돌봄'],['1층','공유주방 — 음식업 창업 실습 및 공동작업장'],['2층','VR 체험장 — 가상현실로 김제관아 등 문화유산 체험'],['3층','스마트김제기록관 — 김제의 인물과 역사를 담은 기록관'],['4층','공유주택 — 저렴하게 장기 거주할 수 있는 쉐어하우스']],
+    det:['아이돌봄센터','공유주방','VR 체험장','스마트 김제기록관','공유주택'],freq:FREQ_A},
+   {t:'한옥숙박체험관 (성산온당)',img:['s_2a','s_2b'],loc:'김제시 향교길 75 (교동 68-1)',size:'부지 897.7㎡ / 연면적 243㎡ / 지상 1층',per:'2021~2026년',why:'성산의 역사문화 자원을 활용하여 공동화된 성산지구의 활력을 높이기 위해 조성',
+    rooms:[['객실','숙박 및 문화 체험이 가능한 한옥 구조 객실 3개'],['체험실','실내체험실 1개'],['마당','공연·체험·휴식 기능이 있는 한옥마당']],
+    q2:'거점 공간의 세부 구성에 어느 정도 만족하십니까?',det:['실내 공간 (객실 및 체험실)','한옥마당 (공연·체험·휴식공간)'],freq:FREQ_B}],
+  living:{t:'생활밀착형 도시재생 거점 공간',items:[
+   {t:'성산역사공원 및 농경문화공원',img:'s_l1',loc:'교동 40, 54 (김제향교와 동헌 사이)',size:'역사공원 4,500㎡ · 농경문화공원 6,000㎡',use:'1500년 김제 역사와 농경문화를 전시한 시민 공원'},
+   {t:'징게장터 공연장',img:'s_l2',loc:'교동 24-4 (김제동헌 주차장 인근)',size:'1,000㎡',use:'문화장터 및 주민 프로그램 운영'},
+   {t:'마을 정원',img:'s_l3',loc:'교동 266-1 일원 (성산공원 인근)',size:'987㎡',use:'주민을 위한 휴식의 마을 정원 (주차 기능 포함)'}]},
+  extra:false},
+ sinpung:{name:'신풍동',area:'신풍동',cover:'p_1',status:'조성 계획하여 시공 중이거나 준공되어 운영하고 있습니다',
+  q1:'거점 공간 전반적인 조성 계획에 어느 정도 만족하십니까?',q2:'거점 공간의 세부 시설 조성 계획에 어느 정도 만족하십니까?',
+  srcQ:'귀하께서는 본 거점 공간을 알고 계신 경로는 무엇입니까?',src:SRC_B,
+  spaces:[
+   {t:'신바람 창업지원센터',img:['p_1'],loc:'김제시 신풍동 40-2 일원 (김제역 맞은편)',size:'부지 1,231㎡ / 연면적 2,594.73㎡ / 지상 4층',per:'2021~2026년 착공, 2027년 상반기 준공 예정',why:'김제역 역세권 상권 활성화를 위해 주민·청년 창업, 사회적경제 지원 등을 하는 거점 공간',
+    rooms:[['1층','마을카페, 레스토랑'],['2층','다목적 강당 (회의, 교육 등)'],['3층','창업 비즈니스 공간 — 특산물가공 시제품제작실, 6차산업 제품 전시·체험·판매장, 공유오피스'],['4층','지원공간 — 상가위탁 창업지원센터, 스마트교육장']],
+    det:['1층 마을카페·레스토랑','2층 다목적강당','3층 창업 비즈니스공간','4층 지원 공간'],freq:FREQ_A},
+   {t:'신바람문화광장',img:['p_2'],loc:'김제시 신풍동 180-3 외 8필지 (신풍동행정복지센터 인근)',size:'부지 2,860.8㎡ (문화광장 2,370.8㎡, 야외공연장 300㎡, 관리동 100㎡, 쉼터 90㎡)',per:'2023~2027년',why:'주민 문화·공동체 활동 공간 부족 해소, 주민 참여와 교류가 이뤄지는 복합 공간',
+    rooms:[['문화광장','마을축제, 나눔행사, 플리마켓 등 주민 화합의 공간'],['야외공연장','막 구조물로 설치, 공연 및 행사 진행'],['관리동','신풍사랑방(주민소통·문화프로그램), 대기소, 비품보관실'],['쉼터','체력단련기구 및 벤치']],
+    det:['문화광장','야외 공연장','관리동 (신풍사랑방)','쉼터'],freq:FREQ_A}],
+  living:{t:'생활 밀착형 거점 공간',items:[
+   {t:'포켓공원',img:'p_l1',loc:'신풍동 312-2 일원 (현대아파트 신풍길 인근)',size:'868㎡',use:'주민이 쉬고 소통할 수 있는 녹지 공간'},
+   {t:'공영주차장',img:'p_l2',loc:'신풍동 180-2 일원 (행정복지센터·신바람문화광장 인근)',size:'2,160.7㎡',use:'빈집 등을 매입하여 주차 문제 해결'}]},
+  extra:true},
+ yochon:{name:'요촌동',area:'요촌동',cover:'y_1',status:'조성 및 운영하고 있습니다',
+  q1:'거점 공간 전반적인 조성에 어느 정도 만족하십니까?',q2:'거점 공간의 세부 시설에 어느 정도 만족하십니까?',
+  srcQ:'귀하께서는 본 거점 공간을 알게 된 것과 방문하게 된 가장 결정적인 이유는 무엇입니까?',src:SRC_A,
+  spaces:[
+   {t:'지평선 문화축제 발전소 및 어울림 광장',img:['y_1'],loc:'김제시 동서로 168 (요촌동 156-17 일원)',size:'부지 2,134㎡ / 연면적 900㎡ / 지상 2층',per:'2020~2024년',why:'원도심의 방치된 공간을 도심권 축제 및 열린 문화공간으로 재생',
+    rooms:[['1층','다목적홀 — 공연, 전시, 교육 등'],['2층','소공연장 — 조명·음향 설비, 발표회·공연'],['야외','광장 — 야외 축제, 버스킹, 플리마켓, 체험행사']],
+    det:['1층 다목적홀','2층 소공연장','야외 어울림 광장'],freq:FREQ_A},
+   {t:'지평선복합어울림 창업지원센터',img:['y_2'],loc:'김제시 동서로 173 (요촌동 190-2 일원)',size:'부지 680㎡ / 연면적 1,400㎡ / 지상 4층',per:'2019~2026년',why:'공실 건물을 매입 신축하여 사회적경제 활성화 및 창업 지원 공간으로 재생',
+    rooms:[['1층','김제시도시재생지원센터, 요촌마을관리사회적협동조합'],['2층','공유주방 (시니어클럽 임대)'],['3층','김제일자리종합지원센터 및 공유회의실'],['4층','김제시상공회의소']],
+    det:['김제시 도시재생지원센터','요촌마을관리 사회적협동조합','공유주방','김제시 일자리지원센터','김제시 상공회의소'],freq:FREQ_A},
+   {t:'시니어커뮤니티센터',img:['y_3'],loc:'김제시 동서로 173 (요촌동 211-4)',size:'부지 1,183㎡ / 연면적 501㎡ / 지상 2층',per:'2020~2024년',why:'원도심 노인 인구 증가에 따른 어르신 사회활동 공유공간',
+    rooms:[['1층','체력단련실, 동아리방, 족욕카페'],['2층','시니어 공동체 공방 및 공동작업장']],
+    det:['체력단련실','동아리방','족욕카페','공동체공방 및 공동작업장'],freq:FREQ_A},
+   {t:'창업공간 - 공공임대점포',img:['y_4'],loc:'김제시 요촌동 188-7 일원',size:'부지 722.6㎡ / 연면적 300㎡ / 지상 1층',per:'2020~2025년',why:'점포 공실 과다에 따른 새로운 변화와 경제 활성화',
+    rooms:[['1층','공공임대점포 (5개소 규모)']],
+    det:['공공임대점포','기타 편의시설 (주차장 등)'],freq:FREQ_A}],
+  living:{t:'생활 밀착형 거점 공간',items:[
+   {t:'공영주차장',img:'y_l1',loc:'요촌동 211-3 (시니어커뮤니티센터 인근)',size:'1,373㎡',use:'본정통거리 이용자·방문객 주차공간 부족 해소'},
+   {t:'포켓공원 (소휴공원)',img:'y_l2',loc:'요촌동 201-7 (동서9길 내)',size:'429㎡',use:'공실이 많은 동서9길에 시민 열린 공간 조성'},
+   {t:'포켓파크',img:'y_l3',loc:'요촌동 주요 골목길 자투리공간',size:'6개소',use:'골목길 자투리 공간에 시민 편의시설 설치'}]},
+  extra:true}
+};
+
+/* ---------- 화면 목록 만들기 ---------- */
+function build(dk){
+ const d=D[dk],S=[];
+ const P='응답자 정보';
+ S.push({k:'sex',t:'choice',sec:P,q:'성별을 골라 주세요.',o:['남성','여성'],col:'성별'});
+ S.push({k:'age',t:'choice',sec:P,q:'연령대를 골라 주세요.',o:['20대','30대','40대','50대','60대','70대 이상'],col:'연령'});
+ S.push({k:'res',t:'choice',sec:P,q:'어디에 사십니까?',o:['김제시','김제시 외 지역'],col:'거주지'});
+ S.push({k:'res_dong',t:'grid',sec:P,q:'김제시 어느 읍·면·동에 사십니까?',o:DONG,col:'거주 읍면동',when:a=>a.res===1});
+ S.push({k:'res_sido',t:'grid',sec:P,q:'어느 시·도에 사십니까?',o:SIDO,col:'거주 시도',when:a=>a.res===2});
+ S.push({k:'res_sigun',t:'text',sec:P,q:'사시는 시(군) 이름을 적어 주세요.',ph:'예: 전주시 (모르시면 비워 두셔도 됩니다)',col:'거주 시군',opt:true,when:a=>a.res===2});
+ S.push({k:'yrs',t:'choice',sec:P,q:'지금 사시는 곳에 얼마나 사셨습니까?',o:['5년 미만','10년 미만','15년 미만','20년 미만','20년 이상'],col:'거주기간'});
+ const G='거점 공간 만족도';
+ d.spaces.forEach((s,i)=>{
+  const n='거점'+(i+1),sec='거점 공간 '+(i+1)+' · '+s.t;
+  S.push({t:'info',sec,sp:s});
+  S.push({k:n+'_all',t:'rate',sec,q:d.q1,subj:s.t,img:s.img[0],na:true,col:n+' '+s.t+' - 전반 만족'});
+  s.det.forEach((x,j)=>S.push({k:n+'_d'+(j+1),t:'rate',sec,q:s.q2||d.q2,subj:x,img:s.img[0],na:true,col:n+' 세부 - '+x}));
+  S.push({k:n+'_src',t:'choice',sec,q:d.srcQ,subj:s.t,o:d.src,etc:true,col:n+' 알게 된 경로/이유'});
+  S.push({k:n+'_freq',t:'choice',sec,q:'귀하께서는 앞으로 본 거점 공간을 얼마나 자주 이용하실 계획입니까?',subj:s.t,o:s.freq,col:n+' 이용 계획'});
+  S.push({k:n+'_rec',t:'choice',sec,q:'귀하께서는 주변 지인이나 이웃에게 본 거점 공간 이용을 추천하실 의향이 있으십니까?',subj:s.t,o:REC,col:n+' 추천 의향'});
+ });
+ const L=d.living;
+ S.push({t:'living',sec:L.t,lv:L});
+ L.items.forEach((x,j)=>S.push({k:'lv'+(j+1),t:'rate',sec:L.t,q:'거점 공간 공급에 어느 정도 만족하십니까?',subj:x.t,img:x.img,na:true,col:'생활밀착 - '+x.t}));
+ const C='공동체 회복 및 사회통합';
+ const grp=(id,q,lab,items,cn)=>items.forEach((x,j)=>S.push({k:id+(j+1),t:'rate',sec:C,q,subj:x,lab,col:cn+' - '+x}));
+ grp('par','귀하께서는 지난 1년 동안 다음의 지역 모임이나 활동에 참여한 경험이 있습니까?',['소속된 적이 없다','보통','소속되어 적극적으로 활동'],['반상회 및 상인회','도시재생교육 및 모임','온/오프라인 지역 커뮤니티','사회적 경제조직 (사회적 기업, 협동조합, 마을기업 등)'],'참여');
+ grp('com','귀하는 우리 지역사회에서 다음 집단 간에 소통이 얼마나 잘 이루어지고 있다고 생각하십니까?',['전혀 이루어지지 않고 있다','보통','매우 잘 이루어지고 있다'],['이웃간 소통'],'소통');
+ grp('tru','귀하께서는 다음의 사람 또는 기관에 대해 얼마나 신뢰하십니까?',['전혀 신뢰 안 함','보통','매우 신뢰'],['처음 만난 사람','가족','이웃','친구 및 동료','공공기관'],'신뢰');
+ grp('bel','귀하께서는 현재 살고 있는 지역에 대하여 얼마나 소속감을 느끼십니까?',['전혀 그렇지 않다','보통','매우 그렇다'],['나는 현재 살고 있는 김제시에 강한 소속감을 가지고 있음','나는 현재 살고 있는 지역(읍·면·동)에 강한 소속감을 가지고 있음'],'소속감');
+ if(d.extra){
+  const E='경기체감도',H=['매우 어려움','보통','매우 좋음'],nm=d.name;
+  S.push({k:'eco_2019',t:'rate',sec:E,q:'도시재생사업 전인 “2019년”에 '+nm+'의 “경기 동향” 또는 “체감도”는 어느 정도였습니까?',subj:'2019년 '+nm+' 경기',lab:H,col:'경기체감 2019년'});
+  S.push({k:'eco_now',t:'rate',sec:E,q:'최근 1년 동안 '+nm+'에서 느끼는 “경기 동향” 또는 “체감도”는 어떻습니까?',subj:'최근 1년 '+nm+' 경기',lab:H,col:'경기체감 최근1년'});
+  const R='주거생활 및 가로환경 만족도';
+  S.push({k:'liv_all',t:'rate',sec:R,q:'귀하께서는 '+nm+' 일원의 전반적인 주거(생활)환경에 대해 어느 정도 만족하십니까?',subj:'전반적인 주거(생활)환경',col:'주거환경 전반'});
+  S.push({k:'st_all',t:'rate',sec:R,q:nm+' 일원의 전체적인 가로(보행)환경에 대해 어느 정도 만족하십니까?',subj:'전체적인 가로(보행)환경',col:'가로환경 전반'});
+  ['거리 상태 (도로폭, 도로포장 상태)','거리 안전성 (차량사고, 범죄우려 등)','보행 편의성 (인도폭, 포장재질, 장애물)','거리간판 및 건축물 입면디자인','거리의 밝기 (가로등 밝기)','가로시설물 (벤치, 볼라드, 조형물)','가로 환경미화 상태'].forEach((x,j)=>S.push({k:'st'+(j+1),t:'rate',sec:R,q:nm+' 일원 가로(보행)환경의 세부항목별 만족도는 어떠하십니까?',subj:x,col:'가로 세부 - '+x}));
+ }
+ return S;
+}
+
+/* ---------- 상태 ---------- */
+let dk=null,S=[],A={},pos=0,view='home',timer=null;
+const vis=()=>S.filter(s=>!s.when||s.when(A));
+const imgSrc=k=>k+'.jpg';
+const saveDraft=()=>{try{sessionStorage.setItem('jg.draft',JSON.stringify({dk,A,pos}))}catch(e){}};
+
+/* ---------- 그리기 ---------- */
+const app=$('#app'),nav=$('#nav');
+function go(v){view=v;stopSpeak();render();window.scrollTo(0,0)}
+function render(){
+ clearTimeout(timer);
+ nav.hidden=view!=='q';
+ $('#hd').textContent=dk?D[dk].name+' 설문':'도시재생 설문';
+ if(view==='home')return home();
+ if(view==='intro')return intro();
+ if(view==='done')return done();
+ if(view==='admin')return admin();
+ const V=vis();pos=Math.min(pos,V.length-1);const s=V[pos];
+ $('#pg').style.width=((pos+1)/V.length*100)+'%';
+ let h='<span class="sec">'+esc(s.sec)+'</span><span class="cnt">'+(pos+1)+' / '+V.length+'</span><div class="card">';
+ const pic=s.img?'<div class="thumb"><img src="'+imgSrc(s.img)+'" alt=""><p class="subj">'+esc(s.subj)+'</p></div>':(s.subj?'<p class="subj">'+esc(s.subj)+'</p>':'');
+ if(s.t==='info'){const p=s.sp;
+  h+='<div class="photo'+(p.img.length>1?' two':'')+'">'+p.img.map(i=>'<img src="'+imgSrc(i)+'" alt="'+esc(p.t)+' 사진">').join('')+'</div>'
+   +'<p class="hint">'+esc(D[dk].name)+'에 도시재생 거점 공간을 다음과 같이 '+esc(D[dk].status)+'.</p>'
+   +'<p class="subj">'+esc(p.t)+'</p><dl class="info"><dt>위치</dt><dd>'+esc(p.loc)+'</dd><dt>규모</dt><dd>'+esc(p.size)+'</dd><dt>사업 기간</dt><dd>'+esc(p.per)+'</dd><dt>필요성</dt><dd>'+esc(p.why)+'</dd></dl>'
+   +'<ul class="room">'+p.rooms.map(r=>'<li><b>'+esc(r[0])+'</b>'+esc(r[1])+'</li>').join('')+'</ul>'
+   +'<p class="hint" style="margin-top:14px">이 공간에 대해 몇 가지 여쭤보겠습니다. 아래 <b>다음</b>을 눌러 주세요.</p>';
+ }else if(s.t==='living'){
+  h+='<p class="subj">'+esc(s.lv.t)+'</p><div class="lv">'+s.lv.items.map(x=>'<figure><img src="'+imgSrc(x.img)+'" alt=""><figcaption><b>'+esc(x.t)+'</b>'+esc(x.loc)+'<br>'+esc(x.size)+' · '+esc(x.use)+'</figcaption></figure>').join('')+'</div>'
+   +'<p class="hint" style="margin-top:14px">각 공간에 대한 만족도를 여쭤보겠습니다. <b>다음</b>을 눌러 주세요.</p>';
+ }else if(s.t==='rate'){
+  const lab=s.lab||SAT,v=A[s.k];
+  h+='<p class="q">'+esc(s.q)+'</p>'+pic+'<p class="hint">0점(“'+esc(lab[0])+'”)부터 10점(“'+esc(lab[2])+'”)까지 골라 주세요.</p><div class="scale">';
+  for(let n=0;n<=10;n++){const t=n===0?lab[0]:n===5?lab[1]:n===10?lab[2]:'';
+   h+='<button type="button" class="sv'+(v===n?' on':'')+(n===5?' mid':'')+'" data-v="'+n+'" aria-pressed="'+(v===n)+'"><b>'+n+'</b>'+(t?'<span>'+esc(t)+'</span>':'<div class="bar"><i style="width:'+n*10+'%"></i></div>')+'</button>'}
+  h+='</div><div class="ends"><span>'+esc(lab[0])+'</span><span>'+esc(lab[1])+'</span><span>'+esc(lab[2])+'</span></div>';
+  if(s.na)h+='<button type="button" class="na'+(v==='NA'?' on':'')+'" data-v="NA">이용 경험 없음</button>';
+ }else if(s.t==='choice'||s.t==='grid'){
+  const v=A[s.k];
+  h+='<p class="q">'+esc(s.q)+'</p>'+pic+'<div class="opts'+(s.t==='grid'?' grid3':'')+'">'+s.o.map((o,i)=>'<button type="button" class="opt'+(v===i+1?' on':'')+'" data-v="'+(i+1)+'" aria-pressed="'+(v===i+1)+'">'+(s.t==='choice'?'<span class="n">'+(i+1)+'</span>':'')+esc(o)+'</button>').join('')+'</div>';
+  if(s.etc&&v===s.o.length)h+='<input class="tin" id="etc" placeholder="기타 내용을 적어 주세요 (선택)" value="'+esc(A[s.k+'_etc']||'')+'">';
+ }else if(s.t==='text'){
+  h+='<p class="q">'+esc(s.q)+'</p><input class="tin" id="txt" placeholder="'+esc(s.ph)+'" value="'+esc(A[s.k]||'')+'">';
+ }
+ app.innerHTML=h+'</div>';
+ $('#bPrev').disabled=false;
+ const answered=s.t==='info'||s.t==='living'||s.opt||A[s.k]!==undefined;
+ $('#bNext').disabled=!answered;
+ $('#bNext').textContent=pos===V.length-1?'제출하기 ✓':'다음 ▶';
+ app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>pick(s,b.dataset.v));
+ const tin=$('#etc')||$('#txt');if(tin)tin.oninput=()=>{if(s.t==='text')A[s.k]=tin.value.trim();else A[s.k+'_etc']=tin.value.trim();saveDraft()};
+ saveDraft();
+}
+function pick(s,raw){
+ const v=raw==='NA'?'NA':+raw;A[s.k]=v;
+ if(s.t==='choice'&&s.k==='res'){delete A.res_dong;delete A.res_sido;delete A.res_sigun}
+ stopSpeak();render();
+ if(s.etc&&v===s.o.length){($('#etc')&&$('#etc').focus());return}
+ timer=setTimeout(next,420);
+}
+function next(){const V=vis();if(pos<V.length-1){pos++;go('q')}else finish()}
+function prev(){if(pos>0){pos--;go('q')}else go('intro')}
+$('#bNext').onclick=()=>{clearTimeout(timer);next()};
+$('#bPrev').onclick=()=>{clearTimeout(timer);prev()};
+
+function home(){
+ $('#pg').style.width='0';
+ app.innerHTML='<div class="home"><h2>김제시 도시재생<br>평가 모니터링 설문</h2><p>조사하실 지구를 골라 주세요.</p><div class="dist">'
+  +Object.entries(D).map(([k,d])=>'<button type="button" data-d="'+k+'"><img src="'+imgSrc(d.cover)+'" alt=""><span>'+esc(d.name)+'</span></button>').join('')
+  +'</div><p style="margin-top:28px"><button type="button" class="ghost" id="bAdm">결과 보기 · 엑셀 받기</button></p></div>';
+ app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{dk=b.dataset.d;try{history.replaceState(null,'','#'+dk)}catch(e){location.hash=dk}go('intro')});
+ $('#bAdm').onclick=()=>go('admin');
+}
+function intro(){
+ const d=D[dk];$('#pg').style.width='0';
+ app.innerHTML='<div class="home"><span class="sec">김제시 '+esc(d.name)+'</span><h2>안녕하십니까?</h2>'
+  +'<div class="card"><p style="margin:0 0 12px">본 조사는 김제시 '+esc(d.area)+' 도시재생사업의 효과를 모니터링하기 위한 설문조사입니다. 잠시만 시간을 내어 소중한 의견을 들려주시면 사업 추진에 반영하겠습니다.</p>'
+  +'<p style="margin:0;color:var(--sub);font-size:.9rem">본 설문의 내용은 통계법 제33조에 의해 비밀이 보장되며, 모니터링 목적으로만 사용됩니다. 이름이나 연락처는 묻지 않습니다.</p></div>'
+  +'<div class="notice"><b>이렇게 답하시면 됩니다</b><br>· 한 화면에 질문 하나씩 나옵니다.<br>· 해당하는 큰 버튼을 누르시면 다음 질문으로 넘어갑니다.<br>· 잘못 누르셨으면 아래 <b>◀ 이전</b>을 누르세요.</div>'
+  +'<button type="button" class="big" id="bStart">설문 시작하기</button>'
+  +'<p style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="ghost" id="bHome">다른 지구 선택</button><button type="button" class="ghost" id="bAdm">관리자</button></p></div>';
+ $('#bStart').onclick=()=>{S=build(dk);A={};pos=0;go('q')};
+ $('#bHome').onclick=()=>{dk=null;try{history.replaceState(null,'',location.pathname)}catch(e){}go('home')};
+ $('#bAdm').onclick=()=>go('admin');
+}
+
+/* ---------- 저장 ---------- */
+// 구글 시트 연결 주소 (Apps Script 웹앱). 비어 있으면 Claude 저장소를 씁니다.
+const ENDPOINT='https://script.google.com/macros/s/AKfycbz-2tvAeKaXm1yGmKSETcC1pkYlkmfBnHRyM91lhrf1_xWjFRW5NlCb36OgWAEU8L8d/exec';
+let DB=null,DL=null;
+const nowStr=()=>{const t=new Date(),p=n=>String(n).padStart(2,'0');return t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate())+' '+p(t.getHours())+':'+p(t.getMinutes())};
+function sheetRow(r){
+ const S2=build(r.d).filter(s=>s.k),a=r.ans||{};
+ const header=['응답ID','지구','응답일시'],row=[D[r.d].name,r.at];
+ S2.forEach(s=>{header.push(s.col);row.push(fmt(s,a[s.k]));if(s.etc){header.push(s.col+' (기타 내용)');row.push(a[s.k+'_etc']||'')}});
+ return{header,row};
+}
+async function pushOne(r){
+ if(ENDPOINT){try{const x=sheetRow(r);await fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:r.id,sheet:D[r.d].name,header:x.header,row:x.row,raw:{id:r.id,d:r.d,at:r.at,ans:r.ans}})});return true}catch(e){return false}}
+ if(!DB)return false;try{await DB.doc('responses/'+r.id).set({id:r.id,d:r.d,at:r.at,ans:r.ans,v:1});return true}catch(e){return false}
+}
+async function syncPending(all){
+ const L=ls.get('jg.responses',[]);let ch=false;
+ for(const r of L){if((all||!r.sync)&&await pushOne(r)){r.sync=1;ch=true}}
+ if(ch)ls.set('jg.responses',L);
+}
+async function finish(){
+ const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),d:dk,at:nowStr(),ans:Object.assign({},A)};
+ const L=ls.get('jg.responses',[]);L.push(r);ls.set('jg.responses',L);
+ try{sessionStorage.removeItem('jg.draft')}catch(e){}
+ go('done');
+ if(await pushOne(r)){r.sync=1;ls.set('jg.responses',L.map(x=>x.id===r.id?r:x))}
+}
+function done(){
+ $('#pg').style.width='100%';
+ app.innerHTML='<div class="done"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="var(--g)"/><path d="M29 52l14 14 29-31" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  +'<h2 style="font-size:2rem;margin:16px 0 8px">응답해 주셔서<br>감사합니다!</h2><p style="color:var(--sub)">소중한 의견이 잘 저장되었습니다.</p>'
+  +'<button type="button" class="big" id="bAgain">다음 분 설문 시작</button></div>';
+ $('#bAgain').onclick=()=>go('intro');
+ timer=setTimeout(()=>{if(view==='done')go('intro')},45000);
+}
+
+/* ---------- 결과 불러오기 ---------- */
+let PIN='';try{PIN=sessionStorage.getItem('jg.pin')||''}catch(e){}
+const withTimeout=p=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),15000))]);
+async function allRows(){
+ const map=new Map();let srv=null,err='';
+ ls.get('jg.responses',[]).forEach(r=>map.set(r.id,r));
+ if(ENDPOINT){
+  try{const res=await withTimeout(fetch(ENDPOINT+'?pin='+encodeURIComponent(PIN)));const j=await res.json();
+   if(j.ok){srv=0;(j.rows||[]).forEach(r=>{if(r&&r.id&&D[r.d]){map.set(r.id,r);srv++}})}else err=j.error==='pin'?'pin':'server'}catch(e){err='net'}
+ }else if(DB){
+  try{const q=await withTimeout(DB.collection('responses').get());srv=0;q.docs.forEach(x=>{const r=x.data();if(r&&r.id&&D[r.d]){map.set(r.id,r);srv++}})}catch(e){err='net'}
+ }
+ return{rows:[...map.values()],srv,err};
+}
+function fmt(s,v){
+ if(v===undefined||v==='')return'';
+ if(v==='NA')return'이용경험없음';
+ if(s.o&&typeof v==='number')return v+'.'+s.o[v-1];
+ return String(v);
+}
+const label=s=>s.t==='rate'?s.subj:s.col.replace(/^거점\d+ /,'');
+function stats(k,rows){
+ const R=rows.filter(r=>r.d===k),out=[];
+ build(k).filter(s=>s.k&&s.t!=='text').forEach(s=>{
+  const vals=R.map(r=>(r.ans||{})[s.k]).filter(v=>v!==undefined&&v!=='');
+  if(s.t==='rate'){const nums=vals.filter(v=>typeof v==='number');const na=vals.length-nums.length;
+   out.push({s,kind:'rate',n:nums.length,na,avg:nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:null})}
+  else{const c=s.o.map(()=>0);vals.forEach(v=>{if(typeof v==='number'&&c[v-1]!==undefined)c[v-1]++});out.push({s,kind:'choice',n:vals.length,c})}
+ });
+ return{R,out};
+}
+
+/* ---------- 관리자 ---------- */
+let RES=null,tab='seongsan';
+async function admin(){
+ $('#pg').style.width='0';
+ if(ENDPOINT&&!PIN)return pinForm();
+ app.innerHTML='<div class="adm"><h2 style="margin:0 0 6px">응답 결과</h2><p class="msg" id="am">불러오는 중…</p><div id="ab"></div></div><p style="margin-top:18px"><button type="button" class="ghost" id="bBack">◀ 처음으로</button></p>';
+ $('#bBack').onclick=()=>go(dk?'intro':'home');
+ RES=await allRows();if(view!=='admin')return;
+ if(RES.err==='pin'){PIN='';try{sessionStorage.removeItem('jg.pin')}catch(e){}return pinForm('비밀번호가 맞지 않습니다.')}
+ const local=ls.get('jg.responses',[]),pend=local.filter(r=>!r.sync).length;
+ $('#am').textContent=RES.err?'서버 결과를 불러오지 못했습니다. 이 기기 기록만 보여 드립니다.':(ENDPOINT?'구글 시트에 모인 응답과 이 기기 기록을 합쳐 보여 드립니다.':(DB?'서버와 이 기기의 응답을 합쳐 보여 드립니다.':'이 기기에 저장된 응답만 보입니다.'));
+ const cnt=k=>RES.rows.filter(r=>r.d===k).length;
+ $('#ab').innerHTML='<div class="kpis"><div><b>'+RES.rows.length+'</b><span>전체 응답</span></div>'+Object.entries(D).map(([k,d])=>'<div><b>'+cnt(k)+'</b><span>'+esc(d.name)+'</span></div>').join('')+'</div>'
+  +'<div class="row"><button type="button" class="big2" id="bXl">엑셀 한 파일로 받기 (3개 지구)</button></div>'
+  +'<p style="font-size:.85rem;color:var(--sub)">이 기기에 저장 '+local.length+'건 · 전송 대기 '+pend+'건 '+(local.length&&(ENDPOINT||DB)?'<button type="button" class="ghost" id="bSync">이 기기 응답 다시 보내기</button>':'')+'</p>'
+  +'<p class="msg" id="xm"></p><div class="tabs" role="tablist">'+Object.entries(D).map(([k,d])=>'<button type="button" role="tab" data-t="'+k+'" aria-selected="'+(k===tab)+'">'+esc(d.name)+'</button>').join('')+'</div><div id="dash"></div>';
+ $('#bSync')&&($('#bSync').onclick=async()=>{$('#xm').textContent='보내는 중…';await syncPending(true);admin()});
+ $('#bXl').onclick=()=>excel(RES.rows);
+ app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;app.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-selected',x===b));dash()});
+ dash();
+}
+function pinForm(msg){
+ app.innerHTML='<div class="card"><h2 style="margin:0 0 10px">결과 보기</h2><p class="hint">관리자 비밀번호를 넣어 주세요.</p><input class="tin" id="pin" type="password" inputmode="numeric" autocomplete="off"><p class="msg" style="color:#b3261e">'+esc(msg||'')+'</p><button type="button" class="big" id="bPin">확인</button></div><p style="margin-top:18px"><button type="button" class="ghost" id="bBack">◀ 처음으로</button></p>';
+ $('#bBack').onclick=()=>go(dk?'intro':'home');
+ const ok=()=>{PIN=$('#pin').value.trim();try{sessionStorage.setItem('jg.pin',PIN)}catch(e){}admin()};
+ $('#bPin').onclick=ok;$('#pin').onkeydown=e=>{if(e.key==='Enter')ok()};
+}
+function dash(){
+ const {R,out}=stats(tab,RES.rows);
+ if(!R.length){$('#dash').innerHTML='<p class="hint" style="padding:20px 0">아직 '+esc(D[tab].name)+' 응답이 없습니다.</p>';return}
+ let h='',sec='';
+ out.forEach(o=>{
+  if(o.s.sec!==sec){sec=o.s.sec;h+='<h3 class="dh">'+esc(sec)+'</h3>'}
+  if(o.kind==='rate'){
+   const a=o.avg,col=a===null?'#bbb':a>=7?'var(--g)':a>=4?'var(--gold)':'#c4512b';
+   h+='<div class="dr"><div class="dl">'+esc(label(o.s))+'</div><div class="dbar"><i style="width:'+(a===null?0:a*10)+'%;background:'+col+'"></i></div><div class="dv"><b>'+(a===null?'-':a.toFixed(1))+'</b>점<small>'+o.n+'명'+(o.na?' · 경험없음 '+o.na:'')+'</small></div></div>';
+  }else{
+   const tot=o.c.reduce((x,y)=>x+y,0)||1;
+   const items=o.s.o.map((t,i)=>[t,o.c[i]]).filter(x=>x[1]>0||o.s.t==='choice').sort((x,y)=>o.s.t==='grid'?y[1]-x[1]:0).slice(0,o.s.t==='grid'?6:99);
+   h+='<div class="dc"><div class="dl">'+esc(label(o.s))+' <small>('+o.n+'명)</small></div>'+items.map(([t,c])=>'<div class="dr sm"><div class="dl">'+esc(t)+'</div><div class="dbar"><i style="width:'+(c/tot*100)+'%"></i></div><div class="dv"><b>'+Math.round(c/tot*100)+'</b>%<small>'+c+'명</small></div></div>').join('')+'</div>';
+  }
+ });
+ $('#dash').innerHTML=h;
+}
+
+/* ---------- 엑셀 ---------- */
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function excel(rows){
+ const m=$('#xm');m.textContent='엑셀 만드는 중…';
+ try{await loadXLSX()}catch(e){m.textContent='엑셀 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.';return}
+ const wb=XLSX.utils.book_new();
+ const sum=[['김제시 도시재생 평가 모니터링 설문 결과 요약','','','','',''],['작성일시',nowStr(),'','','',''],[],['지구','응답 수']];
+ Object.entries(D).forEach(([k,d])=>sum.push([d.name,rows.filter(r=>r.d===k).length]));
+ sum.push(['합계',rows.length],[],['지구','구분','항목','평균 점수(0~10)','응답 수','이용경험없음']);
+ Object.keys(D).forEach(k=>stats(k,rows).out.filter(o=>o.kind==='rate').forEach(o=>sum.push([D[k].name,o.s.sec,label(o.s),o.avg===null?'':Math.round(o.avg*10)/10,o.n,o.na])));
+ sum.push([],['지구','구분','문항','보기','응답 수','비율(%)']);
+ Object.keys(D).forEach(k=>stats(k,rows).out.filter(o=>o.kind==='choice').forEach(o=>{const t=o.c.reduce((a,b)=>a+b,0);o.s.o.forEach((x,i)=>{if(o.c[i]||o.s.t==='choice')sum.push([D[k].name,o.s.sec,label(o.s),x,o.c[i],t?Math.round(o.c[i]/t*1000)/10:0])})}));
+ const ws0=XLSX.utils.aoa_to_sheet(sum);ws0['!cols']=[{wch:12},{wch:26},{wch:40},{wch:24},{wch:10},{wch:12}];
+ XLSX.utils.book_append_sheet(wb,ws0,'요약');
+ Object.entries(D).forEach(([k,d])=>{
+  const R=rows.filter(r=>r.d===k).sort((a,b)=>a.at<b.at?-1:1);
+  const head=sheetRow({d:k,ans:{},at:''}).header;head[0]='번호';
+  const aoa=[head].concat(R.map((r,i)=>{const x=sheetRow(r);return[i+1].concat(x.row)}));
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=head.map((h,i)=>({wch:i<3?12:Math.min(28,Math.max(10,h.length))}));ws['!freeze']={xSplit:0,ySplit:1};
+  XLSX.utils.book_append_sheet(wb,ws,d.name);
+ });
+ const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'}),fn='김제시_도시재생_설문결과_'+nowStr().slice(0,10)+'.xlsx';
+ const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ if(DL){try{await DL.save({filename:fn,data:blob});m.textContent=fn+' 저장 요청을 보냈습니다.';return}catch(e){}}
+ try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);m.textContent=fn+' 을(를) 내려받았습니다.'}catch(e){m.textContent='이 화면에서는 내려받기가 막혀 있습니다.'}
+}
+
+/* ---------- 읽어주기 · 글씨 크게 ---------- */
+const synth=window.speechSynthesis;
+const spk=$('#bSpeak'),spkHTML=spk.innerHTML;
+function setSpk(on){spk.setAttribute('aria-pressed',on);spk.innerHTML=on?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>멈추기':spkHTML}
+function stopSpeak(){try{synth&&synth.cancel()}catch(e){}setSpk(false)}
+if(synth){spk.hidden=false;spk.onclick=()=>{
+ if(spk.getAttribute('aria-pressed')==='true'){stopSpeak();return}
+ stopSpeak();const c=app.querySelector('.card')||app;
+ let t='';if(view==='q'){const s=vis()[pos];t=[s.q,s.subj,s.sp&&s.sp.t,s.lv&&s.lv.t].filter(Boolean).join('. ');if(s.o)t+='. '+s.o.map((o,i)=>(i+1)+'번, '+o).join('. ');if(s.t==='rate')t+='. 영점부터 십점까지 골라 주세요.'}else t=c.innerText.slice(0,400);
+ try{const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.85;u.onend=u.onerror=()=>setSpk(false);setSpk(true);synth.speak(u)}catch(e){setSpk(false)}
+}}
+const big=ls.get('jg.big',false);
+function setBig(b){document.documentElement.style.setProperty('--fs',b?1.2:1);$('#bBig').setAttribute('aria-pressed',b);ls.set('jg.big',b)}
+setBig(big);$('#bBig').onclick=()=>setBig($('#bBig').getAttribute('aria-pressed')!=='true');
+
+/* ---------- 시작 ---------- */
+const h0=location.hash.slice(1);
+let dr=null;try{dr=JSON.parse(sessionStorage.getItem('jg.draft'))}catch(e){}
+if(dr&&D[dr.dk]&&Object.keys(dr.A||{}).length){dk=dr.dk;S=build(dk);A=dr.A;pos=dr.pos||0;go('q')}
+else if(D[h0]){dk=h0;go('intro')}else if(h0==='results')go('admin');else go('home');
+if(ENDPOINT)syncPending();
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(view==='q')return;if(h==='results')go('admin');else if(D[h]&&h!==dk){dk=h;go('intro')}});
+if(window.claude&&claude.use){
+ if(!ENDPOINT)claude.use('db').then(x=>{DB=x;if(DB)syncPending()}).catch(()=>{});
+ claude.use('downloads').then(x=>{DL=x}).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
